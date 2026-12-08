@@ -1,6 +1,6 @@
 # BricsAI — project context for Claude Code
 
-A2Z exhibition floor-plan proofing for BricsCAD. .NET 9 solution. Current release: **v3.10.0** (Overlay 3.10.0, McpServer 1.1.0). Docs: `README.md`, `User_Guide.md`, `Claude_Code_MCP_Proofing_Guide.md`, `RELEASE_NOTES.md`.
+A2Z exhibition floor-plan proofing for BricsCAD. .NET 9 solution. Current release: **v3.11.0** (Overlay 3.11.0, McpServer 1.2.0). Docs: `README.md`, `User_Guide.md`, `Claude_Code_MCP_Proofing_Guide.md`, `RELEASE_NOTES.md`.
 
 ## Architecture
 - `BricsAI.Core` — `KnowledgeService` (SQLite at `%LOCALAPPDATA%\BricsAI\agent_knowledge.db`), `LoggerService`, `ProofingOptions`.
@@ -28,8 +28,14 @@ For drawings where booth outlines are connected inside block references and laye
 - Other pieces: `BoothMover` (`NET:MOVE_TO_BOOTH:<src>:<boothLayer>[:shapes|text|all]`, MCP `move_to_booth_layer`, `run_full_proofing boothMoves='src>layer:mode;…'`); fast `PollLayerSemantics` (native per-type counts + sampling capped at 3000 — per-entity COM iteration hung for ~20 min on large layers).
 - **Not yet verified end-to-end on the live SEMICON drawing** after the Proposed_ redesign: check `ba-xr` explode+restore, the closed-polyline filter, the thresholds, and CHPROP with Japanese layer names. Use a copy of the original dwg (a previous run left booth numbers on `Deleted_一般` and outlines in `Expo_Building`).
 
+## Crop to building area (v3.11.0)
+- `CropAreaHelper` (V15+V19, mirrored) behind `NET:CROP_TO_AREA:<layer>:DRYRUN|APPLY`; MCP `crop_to_area(layer="CropArea", apply=false)`. Erases entities fully outside the largest closed polyline on the layer; crossing entities kept whole; locked/frozen layers skipped.
+- Counting/erasing is LISP `ssget "_CP"` with results via a temp file — **COM `SelectionSets.Select(7, ...)` returned 0 in BricsCAD, don't use it.** `CountViaLisp` result is declared `(int,int)?` explicitly because `doc` is dynamic.
+- Skills: `bricsai-crop` (create layer -> user draws box -> confirm -> dry run -> apply) and `bricsai-proofing` Phase 9 (offered last, after the report).
+- **Not yet verified end-to-end on a live drawing** (dry run on `FETC28-MAX-CLEAN...` was still pending at release). Overlay has no crop UI.
+
 ## History / state
-- Branch `fix/explode-no-auto-delete` pushed through `f909dba`, tag `v3.10.0`. No GitHub Release page created; not merged to main.
+- Branch `fix/explode-no-auto-delete`; tags `v3.10.0` (through `f909dba`) and `v3.11.0` (crop to area). No GitHub Release page created; not merged to main.
 - `agent_knowledge.db` at repo root is a seed snapshot (1284 mappings, 16 rules), never read at runtime.
 - `.claude/skills`: `bricsai-preflight` (read-only layer check) and `bricsai-proofing` (full AI proofing via MCP).
 - `User_Guide.pdf` is stale (needs re-rendering from `User_Guide.md`).

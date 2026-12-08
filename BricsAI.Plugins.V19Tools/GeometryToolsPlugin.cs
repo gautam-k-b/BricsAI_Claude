@@ -33,7 +33,8 @@ namespace BricsAI.Plugins.V19Tools
                    netCommandName.StartsWith("NET:SELECT_BUILDING_LINES") ||
                    netCommandName.StartsWith("NET:SELECT_COLUMNS") ||
                    netCommandName.StartsWith("NET:SELECT_UTILITIES") ||
-                   netCommandName.StartsWith("NET:PREPARE_GEOMETRY");
+                   netCommandName.StartsWith("NET:PREPARE_GEOMETRY") ||
+                   netCommandName.StartsWith("NET:CROP_TO_AREA");
         }
 
         public string Execute(dynamic doc, string netCmd)
@@ -45,6 +46,11 @@ namespace BricsAI.Plugins.V19Tools
             if (netCmd.StartsWith("NET:SELECT_COLUMNS")) return SelectGeometricFeatures(doc, "columns", ExtractTarget(netCmd));
             if (netCmd.StartsWith("NET:SELECT_UTILITIES")) return SelectGeometricFeatures(doc, "utilities", ExtractTarget(netCmd));
             if (netCmd.StartsWith("NET:PREPARE_GEOMETRY")) return PrepareGeometry(doc);
+            if (netCmd.StartsWith("NET:CROP_TO_AREA"))
+            {
+                var cp = netCmd.Split(':');
+                return CropAreaHelper.Run(doc, cp.Length > 2 ? cp[2].Trim() : CropAreaHelper.DefaultLayer, cp.Length > 3 && cp[3].Trim().Equals("APPLY", StringComparison.OrdinalIgnoreCase));
+            }
 
             return "Error: Command not explicitly handled in GeometryToolsPlugin.";
         }

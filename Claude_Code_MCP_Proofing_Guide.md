@@ -201,6 +201,16 @@ Using the bricsai MCP server, call set_block_grouped_booths with enabled=true, t
 
 Use `move_to_booth_layer` (or `boothMoves` on `run_full_proofing`) for explicit booth moves. Turn the option off afterwards with `set_block_grouped_booths` enabled=false (it also resets when the server restarts).
 
+### Crop the drawing to the building area
+
+After proofing (or on its own), crop everything outside the building. The `bricsai-proofing` skill offers this as its last step; you can also ask directly:
+
+```
+Crop the building area.
+```
+
+Claude will ask to create the `CropArea` layer, ask you to draw a closed box (RECTANG or closed PLINE, rotation allowed) around the building on it, and wait for you to say "done" / "yes go ahead" / "confirmed". It then runs a dry run (`crop_to_area` apply=false, counts only) and erases everything fully outside the box (apply=true). Entities crossing the box edge are kept whole, locked layers are skipped, and the box itself stays. Save a copy of the drawing first. After a new build, reconnect the server with `/mcp` so the tool is available.
+
 ### Useful follow-up prompts
 
 | Goal | Prompt |

@@ -38,6 +38,13 @@ namespace BricsAI.McpServer.Tools
         public static Task<string> PrepareGeometry(ComClient comClient, StaComHost sta)
             => ToolExec.RunAsync(comClient, sta, "NET:PREPARE_GEOMETRY");
 
+        [McpServerTool(Name = "crop_to_area"), Description(
+            "Crops the drawing to a user-drawn area: erases every entity lying completely OUTSIDE the largest closed polyline on the crop layer (default CropArea; may be rotated). " +
+            "Entities inside or crossing the boundary are kept whole (not trimmed); the crop polygon itself is kept; locked/frozen layers are skipped. " +
+            "DESTRUCTIVE when apply=true. Default is a dry run that only reports counts - always dry-run first and confirm with the user.")]
+        public static Task<string> CropToArea(ComClient comClient, StaComHost sta, [Description("Layer holding the crop polygon. Default CropArea.")] string layer = "CropArea", [Description("false = dry run (count only, default); true = erase outside entities.")] bool apply = false)
+            => ToolExec.RunAsync(comClient, sta, $"NET:CROP_TO_AREA:{layer}:{(apply ? "APPLY" : "DRYRUN")}");
+
         [McpServerTool(Name = "set_block_grouped_booths"), Description(
             "Drawing-specific option, OFF by default. Turn it on ONLY for drawings whose booths are drawn inside block groups (e.g. SEMICON Japan): " +
             "the next explode keeps each block's layer instead of dropping contents to layer 0, keeps closed heavy polylines intact, and then separates " +

@@ -42,6 +42,8 @@ Phase 7 - Audit
 
 Phase 8 - Reporting
 
+Phase 9 - Optional crop (last step, ask first)
+
 ## Phase 1 - Discovery
 
 Use:
@@ -278,6 +280,22 @@ Audit Status:
 Duration:
 
 Session Completed:
+
+## Phase 9 - Optional crop to the building area (end of the run only)
+
+Cropping happens ONLY here, after Phase 8 (report) has been shown. Never offer or run it before or during
+Phases 1-8. After the report, ask once:
+
+"Proofing is finished. Do you want to crop the drawing to the building area now (erase everything outside a box
+you draw on a CropArea layer)? (yes / no)"
+
+- "no" (or "skip" / no answer needed): the run is complete.
+- "yes": follow the **bricsai-crop** skill (Skill tool) from Step 1: create the CropArea layer if needed (after the
+  user says yes), ask the user to draw the box, wait for their confirmation, then run crop_to_area, and report.
+
+If the user asked ONLY for cropping (not proofing), use the bricsai-crop skill directly and do not start proofing.
+If a CropArea layer already exists during Phase 1-2, show it in the review table as None (justification
+"Crop box, leave unmapped").
 
 ## Confidence Rules
 
