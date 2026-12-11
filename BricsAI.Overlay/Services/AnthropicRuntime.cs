@@ -11,7 +11,7 @@ namespace BricsAI.Overlay.Services
 {
     internal static class AnthropicRuntime
     {
-        internal const string DefaultModel = "claude-sonnet-4-5-20250929";
+        internal const string DefaultModel = "claude-sonnet-5-5";
 
         internal sealed class ProviderConfiguration
         {

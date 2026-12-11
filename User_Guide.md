@@ -79,7 +79,7 @@ Open `appsettings.json` (in the same folder as the exe) in Notepad and fill in t
 {
   "Anthropic": {
     "ApiKey": "sk-ant-api03-...",
-    "Model": "claude-sonnet-4-5-20250929"
+    "Model": "claude-sonnet-5-5"
   }
 }
 ```
@@ -132,7 +132,7 @@ The key is stored in `appsettings.json` next to the exe:
 {
   "Anthropic": {
     "ApiKey": "sk-ant-api03-...",
-    "Model": "claude-sonnet-4-5-20250929"
+    "Model": "claude-sonnet-5-5"
   }
 }
 ```
