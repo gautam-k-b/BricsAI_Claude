@@ -32,7 +32,8 @@ For drawings where booth outlines are connected inside block references and laye
 - `CropAreaHelper` (V15+V19, mirrored) behind `NET:CROP_TO_AREA:<layer>:DRYRUN|APPLY`; MCP `crop_to_area(layer="CropArea", apply=false)`. Erases entities fully outside the largest closed polyline on the layer; crossing entities kept whole; locked/frozen layers skipped.
 - Counting/erasing is LISP `ssget "_CP"` with results via a temp file — **COM `SelectionSets.Select(7, ...)` returned 0 in BricsCAD, don't use it.** `CountViaLisp` result is declared `(int,int)?` explicitly because `doc` is dynamic.
 - Skills: `bricsai-crop` (create layer -> user draws box -> confirm -> dry run -> apply) and `bricsai-proofing` Phase 9 (offered last, after the report).
-- **Not yet verified end-to-end on a live drawing** (dry run on `FETC28-MAX-CLEAN...` was still pending at release). Overlay has no crop UI.
+- Overlay: **✂ Crop to Building Area** sidebar button (`MainViewModel.StartCropAsync` / `RunCropAsync`, `ComClient.PrepareCropLayer` / `CropToArea` / `RestoreActiveLayer`). Flow: create+select `CropArea` (previous CLAYER restored on finish) -> user draws box -> Preview (dry run) -> Apply = fresh dry run + MessageBox confirm + erase; Cancel ends the session; a drawing change cancels it. Same `NET:CROP_TO_AREA` plugin command as MCP, no AI tokens.
+- **Not yet verified end-to-end on a live drawing** (dry run on `FETC28-MAX-CLEAN...` was still pending at release; the Overlay button was only build-tested).
 
 ## History / state
 - Branch `fix/explode-no-auto-delete`; tags `v3.10.0` (through `f909dba`) and `v3.11.0` (crop to area). No GitHub Release page created; not merged to main.

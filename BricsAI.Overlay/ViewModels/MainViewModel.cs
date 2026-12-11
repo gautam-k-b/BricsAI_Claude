@@ -68,6 +68,25 @@ namespace BricsAI.Overlay.ViewModels
         public ICommand GenerateSummaryCommand { get; }
         public ICommand ExplodeGeometryCommand { get; }
 
+        // Crop to building area (start -> user draws box in BricsCAD -> preview -> apply)
+        public ICommand StartCropCommand { get; }
+        public ICommand PreviewCropCommand { get; }
+        public ICommand ApplyCropCommand { get; }
+        public ICommand CancelCropCommand { get; }
+
+        private const string CropLayerName = "CropArea";
+        private string _cropPreviousLayer = "";
+        private string _cropDocPath = "";
+
+        private bool _isCropPending;
+        /// <summary>True between "Crop to Building Area" and Apply/Cancel: the user is drawing the box in BricsCAD.</summary>
+        public bool IsCropPending
+        {
+            get => _isCropPending;
+            set { _isCropPending = value; OnPropertyChanged(); OnPropertyChanged(nameof(CanStartCrop)); }
+        }
+        public bool CanStartCrop => !_isCropPending;
+
         // Mapping-review table buttons
         public ICommand ApplySelectionCommand { get; }
         public ICommand CancelReviewCommand { get; }
@@ -135,6 +154,11 @@ namespace BricsAI.Overlay.ViewModels
             CleanGeometryCommand = new RelayCommand(async _ => await ExecuteQuickAction("Clean up the drawing geometry. Delete floating layers, standard garbage layers (like dim/freeze), and run PURGE on everything."));
             GenerateSummaryCommand = new RelayCommand(async _ => await ExecuteQuickAction("I don't need macros run. Please just look at the Surveyor data and generate a Bill of Materials / Audit Summary for this layout."));
             ExplodeGeometryCommand = new RelayCommand(async _ => await ExecuteQuickAction("__EXPLODE_WITH_BOOTH_LOCK__ Unlock all layers, lock booth output layers, then iteratively explode all complex entities."));
+
+            StartCropCommand = new RelayCommand(async _ => await StartCropAsync());
+            PreviewCropCommand = new RelayCommand(async _ => await RunCropAsync(apply: false));
+            ApplyCropCommand = new RelayCommand(async _ => await RunCropAsync(apply: true));
+            CancelCropCommand = new RelayCommand(_ => { if (!IsBusy) EndCropSession("Crop cancelled — nothing was changed."); return Task.CompletedTask; });
 
             ApplySelectionCommand = new RelayCommand(_ => { ApplyTableSelection(); return Task.CompletedTask; });
             CancelReviewCommand = new RelayCommand(_ =>
@@ -271,6 +295,124 @@ namespace BricsAI.Overlay.ViewModels
             {
                 PopupStatusText = $"Could not load image: {ex.Message}";
             }
+        }
+
+        // ---------------- Crop to building area ----------------
+
+        private void AddAssistant(string text) => Messages.Add(new ChatMessage { Role = "Assistant", Content = text });
+
+        private void EndCropSession(string? message)
+        {
+            _comClient.RestoreActiveLayer(_cropPreviousLayer);
+            _cropPreviousLayer = "";
+            _cropDocPath = "";
+            IsCropPending = false;
+            if (!string.IsNullOrEmpty(message)) AddAssistant(message);
+        }
+
+        /// <summary>Step 1: create/select the CropArea layer and ask the user to draw a closed box around the building.</summary>
+        private async Task StartCropAsync()
+        {
+            if (IsBusy || IsCropPending) return;
+            IsBusy = true;
+            try
+            {
+                if (!_comClient.IsConnected && !await _comClient.ConnectAsync())
+                {
+                    AddAssistant("❌ Could not connect to BricsCAD. Open a drawing in BricsCAD and try again.");
+                    return;
+                }
+
+                string prev = "";
+                string result = await Task.Run(() => _comClient.PrepareCropLayer(CropLayerName, out prev));
+                if (result.StartsWith("Error", StringComparison.OrdinalIgnoreCase))
+                {
+                    AddAssistant($"❌ {result}");
+                    return;
+                }
+
+                _cropPreviousLayer = prev;
+                _cropDocPath = _comClient.GetActiveDocumentPath();
+                IsCropPending = true;
+                LoggerService.LogTransaction("OVERLAY", $"Crop: started. {result}");
+
+                AddAssistant("✂ **Crop to Building Area**\n\n" +
+                             $"{result} (Your previous current layer is restored when you finish.)\n\n" +
+                             "**In BricsCAD:** draw a closed box around the building — use RECTANG, or PLINE and close it with C. " +
+                             "It can be rotated or any closed polygon. Everything fully outside it will be erased; anything inside or crossing the edge is kept whole.\n\n" +
+                             "Then click **Preview** to see how many entities would go (nothing is changed), and **Apply** to erase them. " +
+                             "Entities on locked or frozen layers are not erased. UNDO in BricsCAD reverts an applied crop.");
+            }
+            catch (Exception ex)
+            {
+                AddAssistant($"⚠️ Crop error: {ex.Message}");
+                LoggerService.LogTransaction("OVERLAY", $"Crop start error: {ex.Message}");
+            }
+            finally { IsBusy = false; }
+        }
+
+        /// <summary>Preview (dry run) or Apply. Apply always re-runs a fresh dry run first and asks for confirmation.</summary>
+        private async Task RunCropAsync(bool apply)
+        {
+            if (IsBusy || !IsCropPending) return;
+            IsBusy = true;
+            try
+            {
+                string doc = _comClient.GetActiveDocumentPath();
+                if (!string.Equals(doc, _cropDocPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    _cropPreviousLayer = ""; // belongs to the other drawing
+                    EndCropSession("🔄 The active drawing changed — crop cancelled. Start again on the drawing you want to crop.");
+                    return;
+                }
+
+                var sw = Stopwatch.StartNew();
+                string preview = await Task.Run(() => _comClient.CropToArea(CropLayerName, false));
+                LoggerService.LogTransaction("OVERLAY", $"Crop dry run: {preview}");
+
+                if (!preview.StartsWith("DRY RUN", StringComparison.Ordinal))
+                {
+                    // "Error: no closed polyline…" / "Aborted: nothing inside…" — show it and let the user fix the box.
+                    AddAssistant($"⚠️ {preview}");
+                    return;
+                }
+
+                if (!apply)
+                {
+                    AddAssistant($"🔍 {preview}");
+                    return;
+                }
+
+                var answer = System.Windows.MessageBox.Show(
+                    preview.Replace(" Nothing was changed. Call again with apply=true to erase.", "") +
+                    "\n\nErase the entities outside the box now?\n(UNDO in BricsCAD reverts it.)",
+                    "Crop to Building Area", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning);
+                if (answer != System.Windows.MessageBoxResult.Yes)
+                {
+                    AddAssistant("Crop not applied — nothing was changed. Adjust the box and click Preview or Apply again, or Cancel.");
+                    return;
+                }
+
+                AddAssistant("✂ Erasing entities outside the crop area… (large drawings can take a minute)");
+                string result = await Task.Run(() => _comClient.CropToArea(CropLayerName, true));
+                sw.Stop();
+                LoggerService.LogTransaction("OVERLAY", $"Crop apply: {result}");
+
+                if (result.StartsWith("Crop applied", StringComparison.Ordinal))
+                {
+                    EndCropSession($"✅ {result}\n\n📊 Done in {Math.Round(sw.Elapsed.TotalSeconds, 1)} s. The '{CropLayerName}' box was kept; delete it when you no longer need it.");
+                }
+                else
+                {
+                    AddAssistant($"⚠️ {result}"); // keep the session open so the user can retry/cancel
+                }
+            }
+            catch (Exception ex)
+            {
+                AddAssistant($"⚠️ Crop error: {ex.Message}");
+                LoggerService.LogTransaction("OVERLAY", $"Crop error: {ex.Message}");
+            }
+            finally { IsBusy = false; }
         }
 
         private async Task ExecuteQuickAction(string overridePrompt)

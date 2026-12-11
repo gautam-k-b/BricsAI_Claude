@@ -149,6 +149,35 @@
                         </Button.Resources>
                     </Button>
                     
+                    <Button Content="✂ Crop to Building Area" Command="{Binding StartCropCommand}"
+                            IsEnabled="{Binding IsQuickActionsEnabled}"
+                            Visibility="{Binding CanStartCrop, Converter={StaticResource BoolToVis}}"
+                            Height="40" Margin="0,0,0,10" Background="#333" Foreground="White" BorderThickness="1" BorderBrush="#555"
+                            HorizontalContentAlignment="Left" Padding="10,0"
+                            ToolTip="Creates a CropArea layer; you draw a closed box around the building in BricsCAD, preview, then erase everything outside it.">
+                        <Button.Resources>
+                            <Style TargetType="Border">
+                                <Setter Property="CornerRadius" Value="6"/>
+                            </Style>
+                        </Button.Resources>
+                    </Button>
+
+                    <!-- Crop steps: shown only after "Crop to Building Area" until Apply/Cancel -->
+                    <StackPanel Visibility="{Binding IsCropPending, Converter={StaticResource BoolToVis}}" Margin="0,-4,0,10">
+                        <TextBlock Text="Draw a closed box around the building in BricsCAD, then:" Foreground="#AAA" FontSize="10" TextWrapping="Wrap" Margin="2,0,0,6"/>
+                        <UniformGrid Columns="2">
+                            <Button Content="🔍 Preview" Command="{Binding PreviewCropCommand}" IsEnabled="{Binding IsNotBusy}"
+                                    Height="28" Margin="0,0,3,4" Background="#333" Foreground="White" BorderThickness="1" BorderBrush="#555"
+                                    ToolTip="Dry run: counts what would be erased. Changes nothing."/>
+                            <Button Content="✅ Apply" Command="{Binding ApplyCropCommand}" IsEnabled="{Binding IsNotBusy}"
+                                    Height="28" Margin="3,0,0,4" Background="#333" Foreground="White" BorderThickness="1" BorderBrush="#555"
+                                    ToolTip="Re-checks, asks for confirmation, then erases everything outside the box."/>
+                        </UniformGrid>
+                        <Button Content="Cancel crop" Command="{Binding CancelCropCommand}" IsEnabled="{Binding IsNotBusy}"
+                                Height="24" Background="Transparent" Foreground="#FF8888" BorderThickness="1" BorderBrush="#555"
+                                ToolTip="Leave the drawing as it is and restore your previous current layer."/>
+                    </StackPanel>
+
                     <Border Height="1" Background="#444" Margin="10,10,10,20"/>
                     
                     <TextBlock Text="Powered by BricsAI Multi-Agent Architecture." Foreground="#666" FontSize="10" TextWrapping="Wrap" TextAlignment="Center"/>

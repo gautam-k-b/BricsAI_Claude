@@ -209,7 +209,7 @@ After proofing (or on its own), crop everything outside the building. The `brics
 Crop the building area.
 ```
 
-Claude will ask to create the `CropArea` layer, ask you to draw a closed box (RECTANG or closed PLINE, rotation allowed) around the building on it, and wait for you to say "done" / "yes go ahead" / "confirmed". It then runs a dry run (`crop_to_area` apply=false, counts only) and erases everything fully outside the box (apply=true). Entities crossing the box edge are kept whole, locked layers are skipped, and the box itself stays. Save a copy of the drawing first. After a new build, reconnect the server with `/mcp` so the tool is available.
+Claude will ask to create the `CropArea` layer, ask you to draw a closed box (RECTANG or closed PLINE, rotation allowed) around the building on it, and wait for you to say "done" / "yes go ahead" / "confirmed". It then runs a dry run (`crop_to_area` apply=false, counts only) and erases everything fully outside the box (apply=true). Entities crossing the box edge are kept whole, locked layers are skipped, and the box itself stays. Save a copy of the drawing first. After a new build, reconnect the server with `/mcp` so the tool is available. (The Overlay has the same workflow behind its **✂ Crop to Building Area** button.)
 
 ### Useful follow-up prompts
 

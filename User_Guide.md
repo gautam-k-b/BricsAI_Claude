@@ -161,16 +161,17 @@ The key is stored in `appsettings.json` next to the exe:
 │  🧹 Clean Geom.  │  works through your drawing.         │
 │  💥 Explode Geom │                                      │
 │  📊 Generate Sum │                                      │
+│  ✂ Crop to Area │                                      │
 │                  │──────────────────────────────────────│
 │                  │  Type here and press Enter           │
 └──────────────────┴──────────────────────────────────────┘
 ```
 
-All four buttons on the left are disabled while the app is working, so you cannot accidentally start two things at once.
+All the buttons on the left are disabled while the app is working, so you cannot accidentally start two things at once.
 
 ---
 
-## The Four Quick Action Buttons
+## The Quick Action Buttons
 
 ### 🤖 Run Full AI Proofing
 **Use this for a complete drawing proof.**
@@ -209,6 +210,19 @@ The chat shows each step and the final result. No API tokens are used — this r
 Use this when you only need to clean geometry without doing a full proof (for example, on a drawing you have already mapped before).
 
 **Special drawings (booths joined inside blocks):** tick **Block-grouped booths (special drawings)** in Quick Actions before running. The explode then keeps each block's layer, keeps booth boxes intact, and separates booth outlines, booth numbers, columns and building content into temporary `Proposed_BoothOutline`, `Proposed_BoothNumber`, `Proposed_Column` and `Proposed_Building` layers (the two booth layers are locked). In the mapping table these are pre-suggested as `Expo_BoothOutline`, `Expo_BoothNumber`, `Expo_Column` and `Expo_Building` — check and apply. Leave the box unticked for normal drawings.
+
+---
+
+### ✂ Crop to Building Area
+**Use this to erase everything outside the building.** Best done last, after proofing. Work on a copy of the drawing.
+
+1. Click **✂ Crop to Building Area**. The app creates a red `CropArea` layer (if missing) and makes it the current layer.
+2. In BricsCAD draw a closed box around the building with `RECTANG`, or `PLINE` closed with `C`. It can be rotated or any closed polygon. If there are several closed polylines on `CropArea`, the largest is used.
+3. Click **🔍 Preview**. This is a dry run: it reports how many entities lie fully outside the box and changes nothing. Redraw the box and preview again if the numbers look wrong.
+4. Click **✅ Apply**. The app re-checks, shows the counts in a confirmation box, and only erases after you click Yes. **UNDO** in BricsCAD reverts it.
+5. **Cancel crop** leaves the drawing untouched. Your previous current layer is restored after Apply or Cancel.
+
+Entities inside the box or crossing its edge are kept whole (no trimming). Entities on locked or frozen layers are not erased (the result tells you how many remain). The `CropArea` box itself is kept — delete it when you no longer need it. No API tokens are used. If you switch to another drawing while a crop is pending, the crop is cancelled.
 
 ---
 

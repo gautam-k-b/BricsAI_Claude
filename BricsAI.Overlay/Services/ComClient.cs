@@ -167,6 +167,60 @@ namespace BricsAI.Overlay.Services
             return string.Join("\n", log);
         }
 
+        // ---------------- Crop to building area ----------------
+
+        /// <summary>
+        /// Makes sure the crop layer exists (visible, thawed, unlocked) and makes it the current layer so the
+        /// box the user draws lands on it. Returns the previously current layer name via <paramref name="previousLayer"/>
+        /// so the caller can restore it. Returns a message starting with "Error" on failure.
+        /// </summary>
+        public string PrepareCropLayer(string layerName, out string previousLayer)
+        {
+            previousLayer = "";
+            try
+            {
+                dynamic? doc = _acadApp?.ActiveDocument;
+                if (doc == null) return "Error: no active drawing in BricsCAD.";
+
+                try { previousLayer = (string)doc.ActiveLayer.Name; } catch { }
+
+                dynamic layers = doc.Layers;
+                dynamic layer;
+                bool created = false;
+                try { layer = layers.Item(layerName); }
+                catch { layer = layers.Add(layerName); created = true; }
+
+                try { layer.LayerOn = true; } catch { }
+                try { layer.Freeze = false; } catch { }
+                try { layer.Lock = false; } catch { }
+                if (created) { try { layer.color = 1; } catch { } } // red, easy to see
+
+                doc.ActiveLayer = layer;
+                LoggerService.LogTransaction("PLUGIN", $"ComClient: crop layer '{layerName}' {(created ? "created" : "already existed")} and set current.");
+                return created ? $"Created layer '{layerName}' and made it current." : $"Layer '{layerName}' already exists and is now current.";
+            }
+            catch (Exception ex)
+            {
+                return $"Error: could not prepare crop layer: {ex.Message}";
+            }
+        }
+
+        /// <summary>Restores the current layer saved by <see cref="PrepareCropLayer"/> (best effort).</summary>
+        public void RestoreActiveLayer(string layerName)
+        {
+            if (string.IsNullOrEmpty(layerName)) return;
+            try
+            {
+                dynamic? doc = _acadApp?.ActiveDocument;
+                if (doc != null) doc.ActiveLayer = doc.Layers.Item(layerName);
+            }
+            catch { }
+        }
+
+        /// <summary>Runs the crop plugin: dry run (count only) or apply (erase everything outside the box).</summary>
+        public string CropToArea(string layerName, bool apply)
+            => RunNetCommand($"NET:CROP_TO_AREA:{layerName}:{(apply ? "APPLY" : "DRYRUN")}");
+
         private string RunNetCommand(string netCmd)
         {
             var plugin = _pluginManager.GetPluginForCommand(netCmd, MajorVersion);
